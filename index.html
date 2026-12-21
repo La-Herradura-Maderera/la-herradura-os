@@ -127,7 +127,7 @@
     const SUPABASE_TABLES = ['transacciones', 'gastos_fijos', 'catalogo_fijo', 'cabanas', 'pedidos', 'tareas', 'reglas_ia'];
 
     // === CONFIGURACIÓN DE GEMINI API (opcional para uso fuera del preview) ===
-    const GEMINI_API_KEY = '';
+    const GEMINI_API_KEY = 'AQ.Ab8RN6L3pCqA84zD89taVGGWaSSIsG9UlDgDVfCPIqLx0tc3TA';
     let supabaseClient = null;
     if (window.supabase && SUPABASE_ANON_KEY && !SUPABASE_ANON_KEY.includes('PEGA_TU_ANON_KEY')) {
       supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
