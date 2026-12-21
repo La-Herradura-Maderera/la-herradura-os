@@ -122,12 +122,12 @@
     const CHAT_HISTORY_KEY = 'lh_os_chat_history_v1';
 
     // === CONFIGURACIÓN DE SUPABASE ===
-    // Reemplazá PEGA_TU_ANON_KEY_AQUI por tu Publishable key (sb_publishable_...)
     const SUPABASE_URL = 'https://eglgqchxcaoumzrpbhmb.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_MUs70muQYoVCF-OKlpRkDg_Kh4gojzc';
     const SUPABASE_TABLES = ['transacciones', 'gastos_fijos', 'catalogo_fijo', 'cabanas', 'pedidos', 'tareas', 'reglas_ia'];
 
-    let supabaseClient = null;
+    // === CONFIGURACIÓN DE GEMINI API (opcional para uso fuera del preview) ===
+    const GEMINI_API_KEY = '';
     if (window.supabase && SUPABASE_ANON_KEY && !SUPABASE_ANON_KEY.includes('PEGA_TU_ANON_KEY')) {
       supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
     }
@@ -756,7 +756,7 @@ Reglas:
     }
 
     async function fetchGeminiWithBackoff(userText) {
-      const apiKey = "";
+      const apiKey = GEMINI_API_KEY || "";
       const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
       const payload = {
         systemInstruction: { parts: [{ text: GEMINI_SYSTEM_PROMPT }] },
@@ -858,15 +858,21 @@ Reglas:
       let reply = '';
       if (forceAction === 'transaccion') {
         const isIngreso = /\b(ingreso|ingresos|pagaron|cobre|sena|venta|entro)\b/.test(norm);
-        state.transacciones.unshift({ id: 'tx_' + Date.now(), fecha: today, contexto: 'empresa', tipo: isIngreso ? 'ingreso' : 'egreso', categoria: isIngreso ? 'Ingresos' : 'Operación', descripcion: text, monto, moneda });
+        const row = { id: 'tx_' + Date.now(), fecha: today, contexto: 'empresa', tipo: isIngreso ? 'ingreso' : 'egreso', categoria: isIngreso ? 'Ingresos' : 'Operación', descripcion: text, monto, moneda };
+        state.transacciones.unshift(row);
+        syncRowToSupabase('transacciones', row);
         badges.push(`transacciones (${isIngreso ? 'ingreso' : 'egreso'})`);
         reply = `Guardado manual en Transacciones como ${isIngreso ? 'ingreso' : 'egreso'} de ${formatMoney(monto, moneda)}.`;
       } else if (forceAction === 'pedido') {
-        state.pedidos.unshift({ id: 'ped_' + Date.now(), cliente: 'Mostrador', detalle: text, m2: 0, total: monto, entrega: 'A coordinar', estado: 'Pendiente' });
+        const row = { id: 'ped_' + Date.now(), cliente: 'Mostrador', detalle: text, m2: 0, total: monto, entrega: 'A coordinar', estado: 'Pendiente' };
+        state.pedidos.unshift(row);
+        syncRowToSupabase('pedidos', row);
         badges.push('pedidos');
         reply = `Guardado manual en Pedidos: "${text}".`;
       } else {
-        state.tareas.unshift({ id: 'tar_' + Date.now(), contexto: 'empresa', titulo: text, prioridad: 'media', vinculo_obra: forceAction === 'avance' ? 'Taller' : '', completada: forceAction === 'avance' });
+        const row = { id: 'tar_' + Date.now(), contexto: 'empresa', titulo: text, prioridad: 'media', vinculo_obra: forceAction === 'avance' ? 'Taller' : '', completada: forceAction === 'avance' };
+        state.tareas.unshift(row);
+        syncRowToSupabase('tareas', row);
         badges.push(forceAction === 'avance' ? 'tareas (completada)' : 'tareas');
         reply = `Guardado manual en Tareas: "${text}".`;
       }
