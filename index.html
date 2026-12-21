@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>La Herradura OS — Copiloto Operativo</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
@@ -69,7 +70,7 @@
 
     <div class="p-3 border-t border-slate-800 space-y-2">
       <div class="px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-[10px] text-slate-400">
-        <div class="font-semibold text-emerald-400">● Supabase Ref</div>
+        <div id="supabaseStatusLabel" class="font-semibold text-amber-400">● Conectando a Supabase...</div>
         <div class="truncate">eglgqchxcaoumzrpbhmb.supabase.co</div>
       </div>
       <button id="btnResetDemo" class="w-full py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px] font-medium transition">
@@ -119,6 +120,66 @@
   <script>
     const STORAGE_KEY = 'la_herradura_os_dashboard_v3';
     const CHAT_HISTORY_KEY = 'lh_os_chat_history_v1';
+
+    // === CONFIGURACIÓN DE SUPABASE ===
+    // Reemplazá PEGA_TU_ANON_KEY_AQUI por tu Publishable key (sb_publishable_...)
+    const SUPABASE_URL = 'https://eglgqchxcaoumzrpbhmb.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_MUs70muQYoVCF-OKlpRkDg_Kh4gojzc';
+    const SUPABASE_TABLES = ['transacciones', 'gastos_fijos', 'catalogo_fijo', 'cabanas', 'pedidos', 'tareas', 'reglas_ia'];
+
+    let supabaseClient = null;
+    if (window.supabase && SUPABASE_ANON_KEY && !SUPABASE_ANON_KEY.includes('PEGA_TU_ANON_KEY')) {
+      supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    }
+
+    function setSupabaseStatus(connected, text) {
+      const el = document.getElementById('supabaseStatusLabel');
+      if (!el) return;
+      el.textContent = text;
+      el.className = connected ? 'font-semibold text-emerald-400' : 'font-semibold text-amber-400';
+    }
+
+    async function loadFromSupabase() {
+      if (!supabaseClient) {
+        setSupabaseStatus(false, '● Modo local (falta ANON KEY)');
+        return;
+      }
+      try {
+        for (const table of SUPABASE_TABLES) {
+          const { data, error } = await supabaseClient.from(table).select('*').order('created_at', { ascending: false });
+          if (!error && Array.isArray(data) && data.length > 0) state[table] = data;
+        }
+        const { data: histData, error: histErr } = await supabaseClient.from('historial_ia').select('*').order('created_at', { ascending: false });
+        if (!histErr && Array.isArray(histData) && histData.length > 0) {
+          chatHistoryLog = histData.map(h => ({ id: h.id, timestamp: h.timestamp, userText: h.user_text, reply: h.reply, badges: h.badges || [], status: h.status || 'ok' }));
+        }
+        saveState();
+        saveChatHistory();
+        setSupabaseStatus(true, '● Supabase en vivo');
+        renderWorkspace();
+      } catch (e) {
+        setSupabaseStatus(false, '● Error conectando a Supabase');
+      }
+    }
+
+    function subscribeSupabaseRealtime() {
+      if (!supabaseClient) return;
+      const channel = supabaseClient.channel('la-herradura-live');
+      [...SUPABASE_TABLES, 'historial_ia'].forEach(table => {
+        channel.on('postgres_changes', { event: '*', schema: 'public', table }, () => loadFromSupabase());
+      });
+      channel.subscribe();
+    }
+
+    async function syncRowToSupabase(table, row) {
+      if (!supabaseClient || !row) return;
+      try { await supabaseClient.from(table).upsert(row); } catch (e) {}
+    }
+
+    async function deleteRowFromSupabase(table, id) {
+      if (!supabaseClient || !id) return;
+      try { await supabaseClient.from(table).delete().eq('id', id); } catch (e) {}
+    }
 
     const DEFAULT_STATE = {
       transacciones: [
@@ -729,24 +790,35 @@ Reglas:
         if (act.type === 'move_last_tx_to_task') {
           const lastTx = state.transacciones.shift();
           if (lastTx) {
-            state.tareas.unshift({ id: 'tar_' + Date.now(), contexto: lastTx.contexto || 'empresa', titulo: d.titulo || lastTx.descripcion || originalText, prioridad: d.prioridad || 'media', vinculo_obra: 'Movido', completada: false });
+            deleteRowFromSupabase('transacciones', lastTx.id);
+            const newTask = { id: 'tar_' + Date.now(), contexto: lastTx.contexto || 'empresa', titulo: d.titulo || lastTx.descripcion || originalText, prioridad: d.prioridad || 'media', vinculo_obra: 'Movido', completada: false };
+            state.tareas.unshift(newTask);
+            syncRowToSupabase('tareas', newTask);
             badges.push('transacciones → tareas');
           }
         } else if (act.type === 'delete_last' && Array.isArray(state[table]) && state[table].length) {
-          state[table].shift();
+          const removed = state[table].shift();
+          if (removed) deleteRowFromSupabase(table, removed.id);
           badges.push(`${table} (borrado)`);
         } else if (act.type === 'update_last' && Array.isArray(state[table]) && state[table].length) {
           Object.assign(state[table][0], d);
+          syncRowToSupabase(table, state[table][0]);
           badges.push(`${table} (editado)`);
         } else if (act.type === 'add') {
           if (table === 'transacciones') {
-            state.transacciones.unshift({ id: 'tx_' + Date.now(), fecha: d.fecha || today, contexto: d.contexto === 'personal' ? 'personal' : 'empresa', tipo: d.tipo === 'ingreso' ? 'ingreso' : 'egreso', categoria: d.categoria || 'Operación', descripcion: d.descripcion || originalText, monto: Number(d.monto) || 0, moneda: d.moneda === 'USD' ? 'USD' : 'ARS' });
+            const row = { id: 'tx_' + Date.now(), fecha: d.fecha || today, contexto: d.contexto === 'personal' ? 'personal' : 'empresa', tipo: d.tipo === 'ingreso' ? 'ingreso' : 'egreso', categoria: d.categoria || 'Operación', descripcion: d.descripcion || originalText, monto: Number(d.monto) || 0, moneda: d.moneda === 'USD' ? 'USD' : 'ARS' };
+            state.transacciones.unshift(row);
+            syncRowToSupabase('transacciones', row);
             badges.push(`transacciones (${d.tipo === 'ingreso' ? 'ingreso' : 'egreso'})`);
           } else if (table === 'pedidos') {
-            state.pedidos.unshift({ id: 'ped_' + Date.now(), cliente: d.cliente || 'Mostrador', detalle: d.detalle || originalText, m2: Number(d.m2) || 0, total: Number(d.total || d.monto) || 0, entrega: d.entrega || 'A coordinar', estado: d.estado || 'Pendiente' });
+            const row = { id: 'ped_' + Date.now(), cliente: d.cliente || 'Mostrador', detalle: d.detalle || originalText, m2: Number(d.m2) || 0, total: Number(d.total || d.monto) || 0, entrega: d.entrega || 'A coordinar', estado: d.estado || 'Pendiente' };
+            state.pedidos.unshift(row);
+            syncRowToSupabase('pedidos', row);
             badges.push('pedidos');
           } else if (table === 'tareas') {
-            state.tareas.unshift({ id: 'tar_' + Date.now(), contexto: d.contexto === 'personal' ? 'personal' : 'empresa', titulo: d.titulo || originalText, prioridad: d.prioridad || 'media', vinculo_obra: d.vinculo_obra || '', completada: Boolean(d.completada) });
+            const row = { id: 'tar_' + Date.now(), contexto: d.contexto === 'personal' ? 'personal' : 'empresa', titulo: d.titulo || originalText, prioridad: d.prioridad || 'media', vinculo_obra: d.vinculo_obra || '', completada: Boolean(d.completada) };
+            state.tareas.unshift(row);
+            syncRowToSupabase('tareas', row);
             badges.push('tareas');
           }
         }
@@ -756,8 +828,17 @@ Reglas:
 
     function pushHistoryLog(userText, reply, badges, status) {
       const timestamp = new Date().toLocaleString('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' });
-      chatHistoryLog.unshift({ id: 'log_' + Date.now(), timestamp, userText, reply, badges: badges || [], status });
+      const entry = { id: 'log_' + Date.now(), timestamp, userText, reply, badges: badges || [], status };
+      chatHistoryLog.unshift(entry);
       saveChatHistory();
+      syncRowToSupabase('historial_ia', {
+        id: entry.id,
+        timestamp: entry.timestamp,
+        user_text: entry.userText,
+        reply: entry.reply,
+        badges: entry.badges,
+        status: entry.status
+      });
     }
 
     function extractAmount(text) {
@@ -858,7 +939,12 @@ Reglas:
       document.querySelectorAll('.task-toggle').forEach(cb => {
         cb.onchange = () => {
           const idx = Number(cb.dataset.taskidx);
-          if (state.tareas[idx]) { state.tareas[idx].completada = cb.checked; saveState(); renderWorkspace(); }
+          if (state.tareas[idx]) {
+            state.tareas[idx].completada = cb.checked;
+            syncRowToSupabase('tareas', state.tareas[idx]);
+            saveState();
+            renderWorkspace();
+          }
         };
       });
       const histSearch = document.getElementById('histSearch');
@@ -919,6 +1005,8 @@ Reglas:
     window.addEventListener('DOMContentLoaded', () => {
       updateSidebarBadges();
       setView('resumen');
+      loadFromSupabase();
+      subscribeSupabaseRealtime();
     });
   </script>
 </body>
