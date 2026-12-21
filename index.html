@@ -1,0 +1,925 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>La Herradura OS — Copiloto Operativo</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Inter', system-ui, sans-serif; }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex overflow-x-hidden">
+
+  <!-- Overlay móvil -->
+  <div id="sidebarOverlay" class="fixed inset-0 bg-black/60 z-30 hidden lg:hidden"></div>
+
+  <!-- Sidebar -->
+  <aside id="sidebar" class="fixed lg:static inset-y-0 left-0 z-40 w-64 bg-slate-900 border-r border-slate-800 flex flex-col transform -translate-x-full lg:translate-x-0 transition-transform duration-200">
+    <div class="p-4 border-b border-slate-800 flex items-center gap-3">
+      <div class="w-9 h-9 rounded-xl bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-amber-400 font-bold text-sm">LH</div>
+      <div class="min-w-0">
+        <h1 class="text-sm font-bold text-slate-100 truncate">La Herradura OS</h1>
+        <p class="text-[11px] text-slate-400 truncate">San José 150 · Bariloche</p>
+      </div>
+    </div>
+
+    <nav class="flex-1 overflow-y-auto p-3 space-y-1 text-xs">
+      <p class="px-3 pt-1 pb-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-500">Operación</p>
+      <button data-view="resumen" class="nav-btn w-full flex items-center gap-2.5 px-3 py-2 rounded-xl font-medium transition">
+        <span>📊</span><span>Resumen / Panel</span>
+      </button>
+      <button data-view="copiloto" class="nav-btn w-full flex items-center gap-2.5 px-3 py-2 rounded-xl font-medium transition">
+        <span>✨</span><span>Copiloto IA</span>
+        <span class="ml-auto text-[10px] font-semibold px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-400">IA</span>
+      </button>
+      <button data-view="historial_ia" class="nav-btn w-full flex items-center gap-2.5 px-3 py-2 rounded-xl font-medium transition">
+        <span>🕒</span><span>Historial IA</span>
+        <span id="badgeHistorial" class="ml-auto text-[11px] font-semibold px-1.5 py-0.5 rounded-full bg-slate-800 text-slate-300">0</span>
+      </button>
+
+      <p class="px-3 pt-3 pb-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-500">Finanzas</p>
+      <button data-view="transacciones" class="nav-btn w-full flex items-center gap-2.5 px-3 py-2 rounded-xl font-medium transition">
+        <span>💰</span><span>Transacciones</span>
+      </button>
+      <button data-view="gastos_fijos" class="nav-btn w-full flex items-center gap-2.5 px-3 py-2 rounded-xl font-medium transition">
+        <span>🗓️</span><span>Gastos Fijos</span>
+      </button>
+
+      <p class="px-3 pt-3 pb-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-500">Maderera y Obras</p>
+      <button data-view="catalogo_fijo" class="nav-btn w-full flex items-center gap-2.5 px-3 py-2 rounded-xl font-medium transition">
+        <span>🪵</span><span>Catálogo y Stock</span>
+      </button>
+      <button data-view="cabanas" class="nav-btn w-full flex items-center gap-2.5 px-3 py-2 rounded-xl font-medium transition">
+        <span>🏡</span><span>Cabañas y Obras</span>
+      </button>
+      <button data-view="pedidos" class="nav-btn w-full flex items-center gap-2.5 px-3 py-2 rounded-xl font-medium transition">
+        <span>📦</span><span>Pedidos</span>
+      </button>
+      <button data-view="tareas" class="nav-btn w-full flex items-center gap-2.5 px-3 py-2 rounded-xl font-medium transition">
+        <span>✅</span><span>Tareas</span>
+        <span id="badgeTareas" class="ml-auto text-[11px] font-semibold px-1.5 py-0.5 rounded-full bg-slate-800 text-slate-300">0</span>
+      </button>
+      <button data-view="reglas_ia" class="nav-btn w-full flex items-center gap-2.5 px-3 py-2 rounded-xl font-medium transition">
+        <span>🧠</span><span>Reglas IA</span>
+      </button>
+    </nav>
+
+    <div class="p-3 border-t border-slate-800 space-y-2">
+      <div class="px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-[10px] text-slate-400">
+        <div class="font-semibold text-emerald-400">● Supabase Ref</div>
+        <div class="truncate">eglgqchxcaoumzrpbhmb.supabase.co</div>
+      </div>
+      <button id="btnResetDemo" class="w-full py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px] font-medium transition">
+        Restablecer demo
+      </button>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <div class="flex-1 flex flex-col min-w-0">
+    <header class="sticky top-0 z-20 h-14 px-4 lg:px-6 bg-slate-950/90 backdrop-blur border-b border-slate-800 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <button id="btnMenuMobile" class="lg:hidden p-2 rounded-lg bg-slate-900 border border-slate-800 text-slate-200">☰</button>
+        <div class="min-w-0">
+          <h2 id="pageTitle" class="text-sm font-bold text-slate-100 truncate">Resumen / Panel</h2>
+          <p id="pageSubtitle" class="text-[11px] text-slate-400 truncate hidden sm:block">Vista general de La Herradura Maderera · San Carlos de Bariloche</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="btnExportJson" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-medium transition">
+          Exportar JSON
+        </button>
+        <button onclick="setView('copiloto')" class="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold transition">
+          ✨ Copiloto IA
+        </button>
+      </div>
+    </header>
+
+    <main id="workspace" class="flex-1 overflow-y-auto p-4 lg:p-6"></main>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 bg-slate-900 border border-amber-500/40 text-slate-100 px-4 py-2.5 rounded-xl shadow-2xl text-xs font-medium opacity-0 pointer-events-none transition-opacity duration-200"></div>
+
+  <!-- Modal Confirmación -->
+  <div id="confirmModal" class="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-sm w-full p-5 shadow-2xl space-y-4">
+      <h4 id="confirmTitle" class="text-sm font-bold text-slate-100">Confirmar acción</h4>
+      <p id="confirmMessage" class="text-xs text-slate-300 leading-relaxed"></p>
+      <div class="flex justify-end gap-2">
+        <button id="confirmCancelBtn" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium transition">Cancelar</button>
+        <button id="confirmOkBtn" class="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold transition">Confirmar</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'la_herradura_os_dashboard_v3';
+    const CHAT_HISTORY_KEY = 'lh_os_chat_history_v1';
+
+    const DEFAULT_STATE = {
+      transacciones: [
+        { id: 'tx_1', fecha: '2026-12-20', contexto: 'empresa', tipo: 'ingreso', categoria: 'Ventas', descripcion: 'Seña cabaña 36m² Flia. Gómez', monto: 1500000, moneda: 'ARS' },
+        { id: 'tx_2', fecha: '2026-12-19', contexto: 'empresa', tipo: 'egreso', categoria: 'Logística', descripcion: 'Gasoil camión reparto', monto: 120000, moneda: 'ARS' }
+      ],
+      gastos_fijos: [
+        { id: 'gf_1', nombre: 'Luz Taller San José 150', contexto: 'empresa', monto: 138000, moneda: 'ARS', dia_vencimiento: 15, pagado: false },
+        { id: 'gf_2', nombre: 'Seguro Camión', contexto: 'empresa', monto: 165000, moneda: 'ARS', dia_vencimiento: 18, pagado: false }
+      ],
+      catalogo_fijo: [
+        { id: 'cat_1', nombre: 'Tirante 2"x4" Pino Elliotis', unidad: 'unidad', precio: 8500, moneda: 'ARS', stock: 120 },
+        { id: 'cat_2', nombre: 'Tirante 2"x6" Pino Elliotis', unidad: 'unidad', precio: 14800, moneda: 'ARS', stock: 80 },
+        { id: 'cat_3', nombre: 'Machimbre 1/2"x5" 1ra', unidad: 'm²', precio: 11800, moneda: 'ARS', stock: 250 },
+        { id: 'cat_4', nombre: 'Revestimiento Cabañero 1"x5"', unidad: 'm²', precio: 22800, moneda: 'ARS', stock: 180 },
+        { id: 'cat_5', nombre: 'Placa Fenólico 18mm', unidad: 'placa', precio: 38500, moneda: 'ARS', stock: 40 },
+        { id: 'cat_6', nombre: 'Placa Fenólico 12mm', unidad: 'placa', precio: 26400, moneda: 'ARS', stock: 55 }
+      ],
+      cabanas: [
+        { id: 'cab_1', nombre: 'Cabaña 36m² (6x6m)', metros_cuadrados: 36, cliente: 'Flia. Gómez', estado: 'En obra', presupuesto_estimado: 14500000 },
+        { id: 'cab_2', nombre: 'Cabaña 42m² (6x7m)', metros_cuadrados: 42, cliente: 'En presupuesto', estado: 'Cotizada', presupuesto_estimado: 16900000 },
+        { id: 'cab_3', nombre: 'Invernadero 12m²', metros_cuadrados: 12, cliente: 'Stock', estado: 'Disponible', presupuesto_estimado: 2800000 }
+      ],
+      pedidos: [
+        { id: 'ped_1', cliente: 'Mostrador', detalle: '15 placas fenólico 18mm scrap', m2: 0, total: 660500, entrega: 'En 3 semanas', estado: 'Pendiente' }
+      ],
+      tareas: [
+        { id: 'tar_1', contexto: 'empresa', titulo: 'Revisar stock de fenólico 18mm', prioridad: 'alta', vinculo_obra: 'Taller', completada: false }
+      ],
+      reglas_ia: [
+        { id: 'reg_1', tipo: 'calculo_cabana', regla: 'Machimbre Cabañero 1"x5" cubre aprox. 89.7% del m² abierto.' }
+      ],
+      chat: [
+        { role: 'bot', text: '¡Hola Francisco! Soy el Copiloto Operativo de La Herradura Maderera. Escribime en español rioplatense y actualizo tus tablas al instante.', badges: [], status: 'ok' }
+      ]
+    };
+
+    const VIEW_META = {
+      resumen: { title: 'Resumen / Panel', subtitle: 'Vista general de La Herradura Maderera · San Carlos de Bariloche' },
+      copiloto: { title: 'Copiloto IA', subtitle: 'Asistente Gemini API real para Francisco y el jefe — lenguaje natural multi-turno' },
+      historial_ia: { title: 'Historial IA', subtitle: 'Registro persistente de pruebas y comandos para analizar qué funciona y qué ajustar' },
+      transacciones: { title: 'Transacciones', subtitle: 'Registro de ingresos y egresos (Empresa / Personal)' },
+      gastos_fijos: { title: 'Gastos Fijos', subtitle: 'Compromisos mensuales y estado de pago' },
+      catalogo_fijo: { title: 'Catálogo y Stock', subtitle: 'Maderas, machimbre, revestimientos, fenólicos y módulos' },
+      cabanas: { title: 'Cabañas y Obras', subtitle: 'Modelos estándar, a medida y proyectos especiales' },
+      pedidos: { title: 'Pedidos', subtitle: 'Seguimiento de pedidos de clientes y producción' },
+      tareas: { title: 'Tareas', subtitle: 'Lista operativa vinculada a obras y proyectos' },
+      reglas_ia: { title: 'Reglas IA', subtitle: 'Criterios de cálculo, materiales y logística del Copiloto' }
+    };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          return Object.assign({}, JSON.parse(JSON.stringify(DEFAULT_STATE)), JSON.parse(raw));
+        }
+      } catch (e) {}
+      return JSON.parse(JSON.stringify(DEFAULT_STATE));
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {}
+      updateSidebarBadges();
+    }
+
+    function loadChatHistory() {
+      try {
+        const raw = localStorage.getItem(CHAT_HISTORY_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (e) {}
+      return [];
+    }
+
+    function saveChatHistory() {
+      try {
+        localStorage.setItem(CHAT_HISTORY_KEY, JSON.stringify(chatHistoryLog));
+      } catch (e) {}
+      updateSidebarBadges();
+    }
+
+    function escapeHtml(s) {
+      return String(s || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function normalizeText(s) {
+      return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    }
+
+    function formatMoney(amount, currency) {
+      const sym = currency === 'USD' ? 'USD ' : '$ ';
+      return sym + Math.round(Number(amount) || 0).toLocaleString('es-AR');
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      if (!t) return;
+      t.textContent = msg;
+      t.classList.remove('opacity-0');
+      t.classList.add('opacity-100');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        t.classList.remove('opacity-100');
+        t.classList.add('opacity-0');
+      }, 2800);
+    }
+
+    let state = loadState();
+    let chatHistoryLog = loadChatHistory();
+    let activeView = 'resumen';
+    let txFilters = { contexto: 'todos', tipo: 'todos' };
+    let histFilters = { query: '', estado: 'todos' };
+    let isAiBusy = false;
+    let confirmCallback = null;
+
+    function openConfirm(title, message, onConfirm) {
+      document.getElementById('confirmTitle').textContent = title;
+      document.getElementById('confirmMessage').textContent = message;
+      confirmCallback = onConfirm;
+      const modal = document.getElementById('confirmModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeConfirm() {
+      const modal = document.getElementById('confirmModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      confirmCallback = null;
+    }
+
+    function updateSidebarBadges() {
+      const pending = state.tareas.filter(t => !t.completada).length;
+      const badge = document.getElementById('badgeTareas');
+      if (badge) badge.textContent = pending;
+      const badgeHist = document.getElementById('badgeHistorial');
+      if (badgeHist) badgeHist.textContent = chatHistoryLog.length;
+    }
+
+    function closeMobileSidebar() {
+      document.getElementById('sidebar').classList.add('-translate-x-full');
+      document.getElementById('sidebarOverlay').classList.add('hidden');
+    }
+
+    function setView(view) {
+      activeView = view;
+      const meta = VIEW_META[view] || VIEW_META.resumen;
+      document.getElementById('pageTitle').textContent = meta.title;
+      document.getElementById('pageSubtitle').textContent = meta.subtitle;
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const isAct = btn.dataset.view === view;
+        btn.classList.toggle('bg-amber-500/15', isAct);
+        btn.classList.toggle('text-amber-400', isAct);
+        btn.classList.toggle('text-slate-300', !isAct);
+      });
+
+      closeMobileSidebar();
+      renderWorkspace();
+    }
+
+    function renderWorkspace() {
+      const ws = document.getElementById('workspace');
+      if (activeView === 'resumen') ws.innerHTML = viewResumen();
+      else if (activeView === 'copiloto') ws.innerHTML = viewCopiloto();
+      else if (activeView === 'historial_ia') ws.innerHTML = viewHistorialIA();
+      else if (activeView === 'transacciones') ws.innerHTML = viewTransacciones();
+      else if (activeView === 'gastos_fijos') ws.innerHTML = viewGastosFijos();
+      else if (activeView === 'catalogo_fijo') ws.innerHTML = viewCatalogo();
+      else if (activeView === 'cabanas') ws.innerHTML = viewCabanas();
+      else if (activeView === 'pedidos') ws.innerHTML = viewPedidos();
+      else if (activeView === 'tareas') ws.innerHTML = viewTareas();
+      else if (activeView === 'reglas_ia') ws.innerHTML = viewReglas();
+
+      bindViewEvents();
+      if (activeView === 'copiloto') {
+        const box = document.getElementById('chatHistory');
+        if (box) box.scrollTop = box.scrollHeight;
+      }
+    }
+
+    function viewResumen() {
+      const empIng = state.transacciones.filter(t => t.contexto === 'empresa' && t.tipo === 'ingreso').reduce((s, t) => s + Number(t.monto || 0), 0);
+      const empEgr = state.transacciones.filter(t => t.contexto === 'empresa' && t.tipo === 'egreso').reduce((s, t) => s + Number(t.monto || 0), 0);
+      const bal = empIng - empEgr;
+      const pendTareas = state.tareas.filter(t => !t.completada).length;
+
+      return `
+        <div class="max-w-7xl mx-auto space-y-6">
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+              <p class="text-xs text-slate-400">Ingresos Empresa</p>
+              <p class="text-xl font-bold text-emerald-400 mt-1">${formatMoney(empIng, 'ARS')}</p>
+            </div>
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+              <p class="text-xs text-slate-400">Egresos Empresa</p>
+              <p class="text-xl font-bold text-rose-400 mt-1">${formatMoney(empEgr, 'ARS')}</p>
+            </div>
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+              <p class="text-xs text-slate-400">Balance</p>
+              <p class="text-xl font-bold ${bal >= 0 ? 'text-slate-100' : 'text-rose-400'} mt-1">${formatMoney(bal, 'ARS')}</p>
+            </div>
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+              <p class="text-xs text-slate-400">Tareas Pendientes</p>
+              <p class="text-xl font-bold text-amber-400 mt-1">${pendTareas}</p>
+            </div>
+          </div>
+
+          <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <h3 class="text-sm font-bold text-slate-100">Copiloto Operativo IA</h3>
+              <p class="text-xs text-slate-400 mt-0.5">Cargá ingresos, gastos, pedidos o tareas hablando en español rioplatense.</p>
+            </div>
+            <div class="flex gap-2">
+              <button onclick="setView('historial_ia')" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium">Ver Historial IA</button>
+              <button onclick="setView('copiloto')" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold">Abrir Copiloto →</button>
+            </div>
+          </div>
+
+          <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 overflow-x-auto">
+            <h3 class="text-sm font-bold text-slate-100 mb-3">Actividad reciente (Transacciones)</h3>
+            <table class="w-full text-xs text-left">
+              <thead>
+                <tr class="text-[11px] uppercase text-slate-500 border-b border-slate-800">
+                  <th class="pb-2 pr-3">Fecha</th><th class="pb-2 pr-3">Contexto</th><th class="pb-2 pr-3">Tipo</th><th class="pb-2 pr-3">Descripción</th><th class="pb-2 text-right">Monto</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-800/70">
+                ${state.transacciones.slice(0, 6).map(t => `
+                  <tr>
+                    <td class="py-2.5 pr-3 text-slate-400">${escapeHtml(t.fecha)}</td>
+                    <td class="py-2.5 pr-3 uppercase text-[10px]">${escapeHtml(t.contexto)}</td>
+                    <td class="py-2.5 pr-3 ${t.tipo === 'ingreso' ? 'text-emerald-400' : 'text-rose-400'} font-semibold uppercase">${escapeHtml(t.tipo)}</td>
+                    <td class="py-2.5 pr-3 text-slate-200">${escapeHtml(t.descripcion)}</td>
+                    <td class="py-2.5 text-right font-semibold ${t.tipo === 'ingreso' ? 'text-emerald-400' : 'text-rose-400'}">${formatMoney(t.monto, t.moneda)}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    function viewCopiloto() {
+      return `
+        <div class="max-w-4xl mx-auto h-full flex flex-col bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden" style="min-height: 75vh;">
+          <div class="px-5 py-3.5 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2 bg-slate-900">
+            <div>
+              <h3 class="text-sm font-bold text-slate-100">Copiloto Operativo de La Herradura Maderera</h3>
+              <p class="text-xs text-slate-400">Conectado a Gemini API real · entiende contexto multi-turno, correcciones y borrados.</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button onclick="setView('historial_ia')" class="text-[11px] font-medium px-2.5 py-1 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">
+                Ver Historial (${chatHistoryLog.length})
+              </button>
+              <span class="text-[11px] font-semibold px-2.5 py-1 rounded-full ${isAiBusy ? 'bg-amber-500/15 text-amber-400 border border-amber-500/30 animate-pulse' : 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'}">
+                ${isAiBusy ? 'Pensando...' : 'Gemini API Listo'}
+              </span>
+            </div>
+          </div>
+
+          <div class="px-5 py-2.5 bg-slate-950/60 border-b border-slate-800 flex flex-wrap gap-2">
+            <button class="quick-prompt text-[11px] px-3 py-1 rounded-full bg-slate-800 hover:bg-amber-500 hover:text-slate-950 text-slate-200 transition">en ingresos de la empresa agrega 622500</button>
+            <button class="quick-prompt text-[11px] px-3 py-1 rounded-full bg-slate-800 hover:bg-amber-500 hover:text-slate-950 text-slate-200 transition">agregale a ese ingreso '15 placas scrap para entregar'</button>
+            <button class="quick-prompt text-[11px] px-3 py-1 rounded-full bg-slate-800 hover:bg-amber-500 hover:text-slate-950 text-slate-200 transition">buscar repuesto de autoelevador</button>
+            <button class="quick-prompt text-[11px] px-3 py-1 rounded-full bg-slate-800 hover:bg-amber-500 hover:text-slate-950 text-slate-200 transition">pagaron 660500 de 15 placas fenolicas de 18mm escrap. se entregan en 3 semanas</button>
+          </div>
+
+          <div id="chatHistory" class="flex-1 overflow-y-auto p-5 space-y-4">
+            ${state.chat.map(m => `
+              <div class="flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}">
+                <div class="max-w-[85%] rounded-2xl px-4 py-3 text-sm leading-relaxed ${
+                  m.role === 'user'
+                    ? 'bg-amber-500 text-slate-950 font-medium rounded-br-sm'
+                    : (m.status === 'error'
+                        ? 'bg-rose-950/60 text-rose-200 border border-rose-500/40 rounded-bl-sm'
+                        : 'bg-slate-800 text-slate-100 border border-slate-700 rounded-bl-sm')
+                }">
+                  <p>${escapeHtml(m.text)}</p>
+                  ${m.badges && m.badges.length ? `
+                    <div class="mt-2 flex flex-wrap gap-1.5">
+                      ${m.badges.map(b => `<span class="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">✓ <code>${escapeHtml(b)}</code></span>`).join('')}
+                    </div>
+                  ` : ''}
+                </div>
+              </div>
+            `).join('')}
+          </div>
+
+          <div class="border-t border-slate-800 bg-slate-900 p-4 space-y-2.5">
+            <form id="copilotForm" class="flex gap-2.5">
+              <input id="copilotInput" type="text" ${isAiBusy ? 'disabled' : ''} placeholder="Ej: en ingresos de la empresa agrega 622500... o agregale a ese ingreso..."
+                class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-amber-500 disabled:opacity-60" />
+              <button type="submit" ${isAiBusy ? 'disabled' : ''} class="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold text-sm transition disabled:opacity-60">
+                ${isAiBusy ? 'Enviando...' : 'Enviar'}
+              </button>
+            </form>
+            <div class="flex flex-wrap items-center gap-2 text-[11px]">
+              <span class="text-slate-500 font-medium">Respaldo manual rápido:</span>
+              <button type="button" data-force="transaccion" class="force-save-btn px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 transition">Transacción</button>
+              <button type="button" data-force="pedido" class="force-save-btn px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 transition">Pedido</button>
+              <button type="button" data-force="tarea" class="force-save-btn px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 transition">Tarea</button>
+              <button type="button" data-force="avance" class="force-save-btn px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 transition">Avance de obra</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function viewHistorialIA() {
+      const q = normalizeText(histFilters.query);
+      const filtered = chatHistoryLog.filter(entry => {
+        const matchEstado = histFilters.estado === 'todos' || entry.status === histFilters.estado;
+        const matchQuery = !q ||
+          normalizeText(entry.userText).includes(q) ||
+          normalizeText(entry.reply).includes(q) ||
+          normalizeText((entry.badges || []).join(' ')).includes(q);
+        return matchEstado && matchQuery;
+      });
+      const okCount = chatHistoryLog.filter(x => x.status === 'ok').length;
+      const errCount = chatHistoryLog.filter(x => x.status === 'error').length;
+
+      return `
+        <div class="max-w-7xl mx-auto space-y-5">
+          <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-3 text-xs">
+              <span class="px-3 py-1 rounded-full bg-slate-800 text-slate-200 font-semibold">Total: ${chatHistoryLog.length}</span>
+              <span class="px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-400 font-semibold">Ok: ${okCount}</span>
+              <span class="px-3 py-1 rounded-full bg-rose-500/15 text-rose-400 font-semibold">Error: ${errCount}</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button id="btnExportHistTxt" class="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold text-xs transition">Exportar Historial (TXT)</button>
+              <button id="btnExportHistJson" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-100 font-medium text-xs transition">Exportar Historial (JSON)</button>
+              <button id="btnClearHist" class="px-3 py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-600 text-rose-300 hover:text-white border border-rose-500/30 font-medium text-xs transition">Limpiar Historial</button>
+            </div>
+          </div>
+
+          <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+            <input id="histSearch" type="text" value="${escapeHtml(histFilters.query)}" placeholder="Buscar por mensaje, respuesta o tabla..."
+              class="flex-1 min-w-[220px] bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2 text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:border-amber-500" />
+            <div class="flex items-center gap-2 text-xs">
+              ${['todos', 'ok', 'error'].map(st => `
+                <button data-histst="${st}" class="hist-st-btn px-3 py-1.5 rounded-lg font-medium uppercase transition ${histFilters.estado === st ? 'bg-amber-500 text-slate-950 font-semibold' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'}">${st}</button>
+              `).join('')}
+            </div>
+          </div>
+
+          <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 overflow-x-auto">
+            <table class="w-full text-sm text-left">
+              <thead>
+                <tr class="text-[11px] uppercase tracking-wider text-slate-500 border-b border-slate-800">
+                  <th class="pb-2.5 pr-3 whitespace-nowrap">Fecha / Hora</th>
+                  <th class="pb-2.5 pr-3">Mensaje del usuario</th>
+                  <th class="pb-2.5 pr-3">Respuesta IA</th>
+                  <th class="pb-2.5 pr-3">Acción / Tabla afectada</th>
+                  <th class="pb-2.5 text-right">Estado</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-800/70">
+                ${filtered.length ? filtered.map(entry => `
+                  <tr class="hover:bg-slate-800/40 align-top">
+                    <td class="py-3 pr-3 text-xs text-slate-400 whitespace-nowrap">${escapeHtml(entry.timestamp)}</td>
+                    <td class="py-3 pr-3 text-xs text-amber-300 font-medium min-w-[200px]">${escapeHtml(entry.userText)}</td>
+                    <td class="py-3 pr-3 text-xs text-slate-200 min-w-[240px]">${escapeHtml(entry.reply)}</td>
+                    <td class="py-3 pr-3 text-xs">
+                      ${(entry.badges && entry.badges.length)
+                        ? entry.badges.map(b => `<span class="inline-block mr-1 mb-1 px-2 py-0.5 rounded bg-slate-800 border border-slate-700 text-emerald-300 font-mono text-[11px]">${escapeHtml(b)}</span>`).join('')
+                        : '<span class="text-slate-500">Sin cambios</span>'}
+                    </td>
+                    <td class="py-3 text-right whitespace-nowrap">
+                      <span class="text-[10px] font-semibold uppercase px-2 py-0.5 rounded-full border ${
+                        entry.status === 'ok'
+                          ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
+                          : 'bg-rose-500/15 text-rose-400 border-rose-500/30'
+                      }">${entry.status === 'ok' ? 'Ok' : 'Error'}</span>
+                    </td>
+                  </tr>
+                `).join('') : `
+                  <tr><td colspan="5" class="py-8 text-center text-xs text-slate-500">No hay interacciones registradas aún.</td></tr>
+                `}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    function viewTransacciones() {
+      const list = state.transacciones.filter(t =>
+        (txFilters.contexto === 'todos' || t.contexto === txFilters.contexto) &&
+        (txFilters.tipo === 'todos' || t.tipo === txFilters.tipo)
+      );
+      return `
+        <div class="max-w-7xl mx-auto space-y-5">
+          <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-wrap gap-2 items-center justify-between">
+            <div class="flex gap-2 text-xs">
+              ${['todos', 'empresa', 'personal'].map(c => `<button data-txctx="${c}" class="tx-ctx-btn px-3 py-1.5 rounded-lg uppercase ${txFilters.contexto === c ? 'bg-amber-500 text-slate-950 font-semibold' : 'bg-slate-800 text-slate-300'}">${c}</button>`).join('')}
+            </div>
+            <div class="flex gap-2 text-xs">
+              ${['todos', 'ingreso', 'egreso'].map(t => `<button data-txtipo="${t}" class="tx-tipo-btn px-3 py-1.5 rounded-lg uppercase ${txFilters.tipo === t ? 'bg-amber-500 text-slate-950 font-semibold' : 'bg-slate-800 text-slate-300'}">${t}</button>`).join('')}
+            </div>
+          </div>
+          <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 overflow-x-auto">
+            <table class="w-full text-xs text-left">
+              <thead>
+                <tr class="text-[11px] uppercase text-slate-500 border-b border-slate-800">
+                  <th class="pb-2 pr-3">Fecha</th><th class="pb-2 pr-3">Contexto</th><th class="pb-2 pr-3">Tipo</th><th class="pb-2 pr-3">Categoría</th><th class="pb-2 pr-3">Descripción</th><th class="pb-2 text-right">Monto</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-800/70">
+                ${list.map(t => `
+                  <tr>
+                    <td class="py-2.5 pr-3 text-slate-400">${escapeHtml(t.fecha)}</td>
+                    <td class="py-2.5 pr-3 uppercase text-[10px]">${escapeHtml(t.contexto)}</td>
+                    <td class="py-2.5 pr-3 ${t.tipo === 'ingreso' ? 'text-emerald-400' : 'text-rose-400'} font-semibold uppercase">${escapeHtml(t.tipo)}</td>
+                    <td class="py-2.5 pr-3 text-slate-400">${escapeHtml(t.categoria)}</td>
+                    <td class="py-2.5 pr-3 text-slate-200">${escapeHtml(t.descripcion)}</td>
+                    <td class="py-2.5 text-right font-semibold ${t.tipo === 'ingreso' ? 'text-emerald-400' : 'text-rose-400'}">${formatMoney(t.monto, t.moneda)}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    function viewGastosFijos() {
+      return `
+        <div class="max-w-7xl mx-auto bg-slate-900 border border-slate-800 rounded-2xl p-4 overflow-x-auto">
+          <table class="w-full text-xs text-left">
+            <thead>
+              <tr class="text-[11px] uppercase text-slate-500 border-b border-slate-800">
+                <th class="pb-2 pr-3">Nombre</th><th class="pb-2 pr-3">Contexto</th><th class="pb-2 pr-3">Vencimiento</th><th class="pb-2 pr-3 text-right">Monto</th><th class="pb-2 text-right">Estado</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-800/70">
+              ${state.gastos_fijos.map(g => `
+                <tr>
+                  <td class="py-2.5 pr-3 text-slate-200 font-medium">${escapeHtml(g.nombre)}</td>
+                  <td class="py-2.5 pr-3 uppercase text-[10px]">${escapeHtml(g.contexto)}</td>
+                  <td class="py-2.5 pr-3 text-slate-400">Día ${g.dia_vencimiento}</td>
+                  <td class="py-2.5 pr-3 text-right font-semibold">${formatMoney(g.monto, g.moneda)}</td>
+                  <td class="py-2.5 text-right"><span class="px-2 py-0.5 rounded-full text-[10px] font-semibold ${g.pagado ? 'bg-emerald-500/15 text-emerald-400' : 'bg-amber-500/15 text-amber-300'}">${g.pagado ? 'Pagado' : 'Pendiente'}</span></td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    function viewCatalogo() {
+      return `
+        <div class="max-w-7xl mx-auto bg-slate-900 border border-slate-800 rounded-2xl p-4 overflow-x-auto">
+          <table class="w-full text-xs text-left">
+            <thead>
+              <tr class="text-[11px] uppercase text-slate-500 border-b border-slate-800">
+                <th class="pb-2 pr-3">Producto</th><th class="pb-2 pr-3">Unidad</th><th class="pb-2 pr-3 text-right">Precio</th><th class="pb-2 text-right">Stock</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-800/70">
+              ${state.catalogo_fijo.map(c => `
+                <tr>
+                  <td class="py-2.5 pr-3 text-slate-200 font-medium">${escapeHtml(c.nombre)}</td>
+                  <td class="py-2.5 pr-3 text-slate-400">${escapeHtml(c.unidad)}</td>
+                  <td class="py-2.5 pr-3 text-right text-amber-400 font-semibold">${formatMoney(c.precio, c.moneda)}</td>
+                  <td class="py-2.5 text-right text-slate-300">${c.stock}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    function viewCabanas() {
+      return `
+        <div class="max-w-7xl mx-auto bg-slate-900 border border-slate-800 rounded-2xl p-4 overflow-x-auto">
+          <table class="w-full text-xs text-left">
+            <thead>
+              <tr class="text-[11px] uppercase text-slate-500 border-b border-slate-800">
+                <th class="pb-2 pr-3">Nombre</th><th class="pb-2 pr-3">m²</th><th class="pb-2 pr-3">Cliente</th><th class="pb-2 pr-3">Estado</th><th class="pb-2 text-right">Presupuesto</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-800/70">
+              ${state.cabanas.map(c => `
+                <tr>
+                  <td class="py-2.5 pr-3 text-slate-200 font-medium">${escapeHtml(c.nombre)}</td>
+                  <td class="py-2.5 pr-3 text-slate-400">${c.metros_cuadrados} m²</td>
+                  <td class="py-2.5 pr-3 text-slate-300">${escapeHtml(c.cliente)}</td>
+                  <td class="py-2.5 pr-3"><span class="px-2 py-0.5 rounded bg-slate-800 text-amber-300 text-[10px]">${escapeHtml(c.estado)}</span></td>
+                  <td class="py-2.5 text-right font-semibold text-emerald-400">${formatMoney(c.presupuesto_estimado, 'ARS')}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    function viewPedidos() {
+      return `
+        <div class="max-w-7xl mx-auto bg-slate-900 border border-slate-800 rounded-2xl p-4 overflow-x-auto">
+          <table class="w-full text-xs text-left">
+            <thead>
+              <tr class="text-[11px] uppercase text-slate-500 border-b border-slate-800">
+                <th class="pb-2 pr-3">Cliente</th><th class="pb-2 pr-3">Detalle</th><th class="pb-2 pr-3">Entrega</th><th class="pb-2 pr-3 text-right">Total</th><th class="pb-2 text-right">Estado</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-800/70">
+              ${state.pedidos.map(p => `
+                <tr>
+                  <td class="py-2.5 pr-3 text-slate-200 font-medium">${escapeHtml(p.cliente)}</td>
+                  <td class="py-2.5 pr-3 text-slate-300">${escapeHtml(p.detalle)}</td>
+                  <td class="py-2.5 pr-3 text-slate-400">${escapeHtml(p.entrega || 'A coordinar')}</td>
+                  <td class="py-2.5 pr-3 text-right font-semibold text-emerald-400">${formatMoney(p.total, 'ARS')}</td>
+                  <td class="py-2.5 text-right"><span class="px-2 py-0.5 rounded bg-slate-800 text-amber-300 text-[10px]">${escapeHtml(p.estado)}</span></td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    function viewTareas() {
+      return `
+        <div class="max-w-7xl mx-auto bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-2.5">
+          ${state.tareas.map((t, i) => `
+            <label class="flex items-center gap-3 p-3 rounded-xl bg-slate-950 border border-slate-800 cursor-pointer">
+              <input type="checkbox" data-taskidx="${i}" class="task-toggle accent-amber-500 w-4 h-4" ${t.completada ? 'checked' : ''} />
+              <div class="flex-1 min-w-0">
+                <p class="text-xs font-medium ${t.completada ? 'line-through text-slate-500' : 'text-slate-100'}">${escapeHtml(t.titulo)}</p>
+                <p class="text-[11px] text-slate-500 uppercase">${escapeHtml(t.contexto)} · ${escapeHtml(t.prioridad)} ${t.vinculo_obra ? '· ' + escapeHtml(t.vinculo_obra) : ''}</p>
+              </div>
+            </label>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    function viewReglas() {
+      return `
+        <div class="max-w-7xl mx-auto bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-2.5">
+          ${state.reglas_ia.map(r => `
+            <div class="p-3 rounded-xl bg-slate-950 border border-slate-800">
+              <span class="text-[10px] font-semibold uppercase text-amber-400">${escapeHtml(r.tipo)}</span>
+              <p class="text-xs text-slate-200 mt-1">${escapeHtml(r.regla)}</p>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    const GEMINI_SYSTEM_PROMPT = `Sos el Copiloto Operativo de La Herradura Maderera (San José 150, Bariloche).
+Devolvé SIEMPRE JSON válido con { "reply": string, "actions": [{ "type": "add"|"update_last"|"delete_last"|"move_last_tx_to_task", "table": "transacciones"|"pedidos"|"tareas"|"gastos_fijos"|"reglas_ia", "data": {...} }] }.
+Reglas:
+1. "en ingresos de la empresa agrega X", "pagaron X", "cobré X", "seña X" -> tipo: "ingreso" en transacciones.
+2. "agregale a ese ingreso..." -> update_last en transacciones.
+3. "buscar repuesto...", "anotá en pendiente..." (sin monto) -> tareas.
+4. "elimina esa ultima transaccion y agregala como tarea" -> move_last_tx_to_task.
+5. Avances de taller ("ya estan cepillados") -> tareas con completada: true.`;
+
+    function buildContextSummary() {
+      const lastTx = state.transacciones[0] || null;
+      return `Última transacción: ${lastTx ? JSON.stringify(lastTx) : 'ninguna'}`;
+    }
+
+    async function fetchGeminiWithBackoff(userText) {
+      const apiKey = "";
+      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+      const payload = {
+        systemInstruction: { parts: [{ text: GEMINI_SYSTEM_PROMPT }] },
+        contents: [{ role: 'user', parts: [{ text: `${buildContextSummary()}\n\nMENSAJE:\n"${userText}"` }] }],
+        generationConfig: { responseMimeType: "application/json" }
+      };
+      const delays = [1000, 2000, 4000];
+      let lastErr = null;
+      for (let attempt = 0; attempt <= delays.length; attempt++) {
+        try {
+          const response = await fetch(apiUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+          if (!response.ok) throw new Error(`HTTP ${response.status}`);
+          const result = await response.json();
+          const rawJson = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+          if (!rawJson) throw new Error('Respuesta vacía');
+          return JSON.parse(rawJson);
+        } catch (err) {
+          lastErr = err;
+          if (attempt < delays.length) await new Promise(r => setTimeout(r, delays[attempt]));
+        }
+      }
+      throw lastErr;
+    }
+
+    function executeAiActions(actions, originalText) {
+      const today = new Date().toISOString().slice(0, 10);
+      const badges = [];
+      for (const act of (actions || [])) {
+        const d = act.data || {};
+        const table = act.table;
+        if (act.type === 'move_last_tx_to_task') {
+          const lastTx = state.transacciones.shift();
+          if (lastTx) {
+            state.tareas.unshift({ id: 'tar_' + Date.now(), contexto: lastTx.contexto || 'empresa', titulo: d.titulo || lastTx.descripcion || originalText, prioridad: d.prioridad || 'media', vinculo_obra: 'Movido', completada: false });
+            badges.push('transacciones → tareas');
+          }
+        } else if (act.type === 'delete_last' && Array.isArray(state[table]) && state[table].length) {
+          state[table].shift();
+          badges.push(`${table} (borrado)`);
+        } else if (act.type === 'update_last' && Array.isArray(state[table]) && state[table].length) {
+          Object.assign(state[table][0], d);
+          badges.push(`${table} (editado)`);
+        } else if (act.type === 'add') {
+          if (table === 'transacciones') {
+            state.transacciones.unshift({ id: 'tx_' + Date.now(), fecha: d.fecha || today, contexto: d.contexto === 'personal' ? 'personal' : 'empresa', tipo: d.tipo === 'ingreso' ? 'ingreso' : 'egreso', categoria: d.categoria || 'Operación', descripcion: d.descripcion || originalText, monto: Number(d.monto) || 0, moneda: d.moneda === 'USD' ? 'USD' : 'ARS' });
+            badges.push(`transacciones (${d.tipo === 'ingreso' ? 'ingreso' : 'egreso'})`);
+          } else if (table === 'pedidos') {
+            state.pedidos.unshift({ id: 'ped_' + Date.now(), cliente: d.cliente || 'Mostrador', detalle: d.detalle || originalText, m2: Number(d.m2) || 0, total: Number(d.total || d.monto) || 0, entrega: d.entrega || 'A coordinar', estado: d.estado || 'Pendiente' });
+            badges.push('pedidos');
+          } else if (table === 'tareas') {
+            state.tareas.unshift({ id: 'tar_' + Date.now(), contexto: d.contexto === 'personal' ? 'personal' : 'empresa', titulo: d.titulo || originalText, prioridad: d.prioridad || 'media', vinculo_obra: d.vinculo_obra || '', completada: Boolean(d.completada) });
+            badges.push('tareas');
+          }
+        }
+      }
+      return badges;
+    }
+
+    function pushHistoryLog(userText, reply, badges, status) {
+      const timestamp = new Date().toLocaleString('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      chatHistoryLog.unshift({ id: 'log_' + Date.now(), timestamp, userText, reply, badges: badges || [], status });
+      saveChatHistory();
+    }
+
+    function extractAmount(text) {
+      const m = text.match(/(?:usd|u\$s|\$)\s*([\d\.,]+)/i) || text.match(/\b(\d{1,3}(?:\.\d{3})+|\d{4,})\b/);
+      if (!m) return 0;
+      return parseFloat(m[1].replace(/\./g, '').replace(',', '.')) || 0;
+    }
+
+    function handleForceManualAction(raw, forceAction) {
+      const text = raw.trim();
+      if (!text) return;
+      const today = new Date().toISOString().slice(0, 10);
+      const monto = extractAmount(text);
+      const norm = normalizeText(text);
+      const moneda = /\b(usd|u\$s|dolar|dolares)\b/.test(norm) ? 'USD' : 'ARS';
+      const badges = [];
+      let reply = '';
+      if (forceAction === 'transaccion') {
+        const isIngreso = /\b(ingreso|ingresos|pagaron|cobre|sena|venta|entro)\b/.test(norm);
+        state.transacciones.unshift({ id: 'tx_' + Date.now(), fecha: today, contexto: 'empresa', tipo: isIngreso ? 'ingreso' : 'egreso', categoria: isIngreso ? 'Ingresos' : 'Operación', descripcion: text, monto, moneda });
+        badges.push(`transacciones (${isIngreso ? 'ingreso' : 'egreso'})`);
+        reply = `Guardado manual en Transacciones como ${isIngreso ? 'ingreso' : 'egreso'} de ${formatMoney(monto, moneda)}.`;
+      } else if (forceAction === 'pedido') {
+        state.pedidos.unshift({ id: 'ped_' + Date.now(), cliente: 'Mostrador', detalle: text, m2: 0, total: monto, entrega: 'A coordinar', estado: 'Pendiente' });
+        badges.push('pedidos');
+        reply = `Guardado manual en Pedidos: "${text}".`;
+      } else {
+        state.tareas.unshift({ id: 'tar_' + Date.now(), contexto: 'empresa', titulo: text, prioridad: 'media', vinculo_obra: forceAction === 'avance' ? 'Taller' : '', completada: forceAction === 'avance' });
+        badges.push(forceAction === 'avance' ? 'tareas (completada)' : 'tareas');
+        reply = `Guardado manual en Tareas: "${text}".`;
+      }
+      state.chat.push({ role: 'user', text, badges: [] });
+      state.chat.push({ role: 'bot', text: reply, badges, status: 'ok' });
+      pushHistoryLog(text, reply, badges, 'ok');
+      saveState();
+      renderWorkspace();
+      showToast(`Guardado: ${badges.join(' + ')}`);
+    }
+
+    async function handleCopilotCommand(raw, forceAction = null) {
+      const text = raw.trim();
+      if (!text || isAiBusy) return;
+      if (forceAction) return handleForceManualAction(text, forceAction);
+      state.chat.push({ role: 'user', text, badges: [] });
+      isAiBusy = true;
+      renderWorkspace();
+      try {
+        const aiResult = await fetchGeminiWithBackoff(text);
+        const badges = executeAiActions(aiResult.actions, text);
+        const reply = aiResult.reply || 'Listo, ya actualicé los datos.';
+        state.chat.push({ role: 'bot', text: reply, badges, status: 'ok' });
+        pushHistoryLog(text, reply, badges, 'ok');
+        saveState();
+      } catch (err) {
+        const reply = `No pude conectar con la API de Gemini (${err.message || 'error'}). Usá los botones de respaldo manual abajo.`;
+        state.chat.push({ role: 'bot', text: reply, badges: [], status: 'error' });
+        pushHistoryLog(text, reply, [], 'error');
+        saveState();
+      } finally {
+        isAiBusy = false;
+        renderWorkspace();
+      }
+    }
+
+    function bindViewEvents() {
+      const form = document.getElementById('copilotForm');
+      if (form) {
+        form.onsubmit = e => {
+          e.preventDefault();
+          const inp = document.getElementById('copilotInput');
+          if (inp && inp.value.trim()) {
+            const val = inp.value;
+            inp.value = '';
+            handleCopilotCommand(val);
+          }
+        };
+      }
+      document.querySelectorAll('.quick-prompt').forEach(b => {
+        b.onclick = () => {
+          const inp = document.getElementById('copilotInput');
+          if (inp) { inp.value = b.textContent; inp.focus(); }
+        };
+      });
+      document.querySelectorAll('.force-save-btn').forEach(b => {
+        b.onclick = () => {
+          const inp = document.getElementById('copilotInput');
+          if (inp && inp.value.trim()) {
+            const val = inp.value;
+            inp.value = '';
+            handleCopilotCommand(val, b.dataset.force);
+          } else {
+            showToast('Escribí primero un mensaje arriba');
+          }
+        };
+      });
+      document.querySelectorAll('.tx-ctx-btn').forEach(b => { b.onclick = () => { txFilters.contexto = b.dataset.txctx; renderWorkspace(); }; });
+      document.querySelectorAll('.tx-tipo-btn').forEach(b => { b.onclick = () => { txFilters.tipo = b.dataset.txtipo; renderWorkspace(); }; });
+      document.querySelectorAll('.task-toggle').forEach(cb => {
+        cb.onchange = () => {
+          const idx = Number(cb.dataset.taskidx);
+          if (state.tareas[idx]) { state.tareas[idx].completada = cb.checked; saveState(); renderWorkspace(); }
+        };
+      });
+      const histSearch = document.getElementById('histSearch');
+      if (histSearch) {
+        histSearch.oninput = e => {
+          histFilters.query = e.target.value;
+          const pos = e.target.selectionStart;
+          renderWorkspace();
+          const n = document.getElementById('histSearch');
+          if (n) { n.focus(); n.setSelectionRange(pos, pos); }
+        };
+      }
+      document.querySelectorAll('.hist-st-btn').forEach(b => { b.onclick = () => { histFilters.estado = b.dataset.histst; renderWorkspace(); }; });
+      const btnExpTxt = document.getElementById('btnExportHistTxt');
+      if (btnExpTxt) {
+        btnExpTxt.onclick = () => {
+          const lines = chatHistoryLog.map(h => `[${h.timestamp}] (${h.status.toUpperCase()})\nUsuario: ${h.userText}\nIA: ${h.reply}\nAcción: ${(h.badges || []).join(', ') || 'Sin cambios'}\n---`);
+          const blob = new Blob([lines.join('\n')], { type: 'text/plain;charset=utf-8' });
+          const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'historial-ia.txt'; a.click();
+          showToast('Historial TXT exportado');
+        };
+      }
+      const btnExpJson = document.getElementById('btnExportHistJson');
+      if (btnExpJson) {
+        btnExpJson.onclick = () => {
+          const blob = new Blob([JSON.stringify(chatHistoryLog, null, 2)], { type: 'application/json' });
+          const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'historial-ia.json'; a.click();
+          showToast('Historial JSON exportado');
+        };
+      }
+      const btnClearHist = document.getElementById('btnClearHist');
+      if (btnClearHist) {
+        btnClearHist.onclick = () => openConfirm('Limpiar Historial IA', '¿Borrar todo el historial de pruebas del Copiloto?', () => { chatHistoryLog = []; saveChatHistory(); renderWorkspace(); showToast('Historial limpiado'); });
+      }
+    }
+
+    document.querySelectorAll('.nav-btn').forEach(b => { b.onclick = () => setView(b.dataset.view); });
+    document.getElementById('btnMenuMobile').onclick = () => {
+      document.getElementById('sidebar').classList.remove('-translate-x-full');
+      document.getElementById('sidebarOverlay').classList.remove('hidden');
+    };
+    document.getElementById('sidebarOverlay').onclick = closeMobileSidebar;
+    document.getElementById('confirmCancelBtn').onclick = closeConfirm;
+    document.getElementById('confirmOkBtn').onclick = () => { if (confirmCallback) confirmCallback(); closeConfirm(); };
+    document.getElementById('btnExportJson').onclick = () => {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'la-herradura-os-backup.json'; a.click();
+      showToast('JSON exportado');
+    };
+    document.getElementById('btnResetDemo').onclick = () => openConfirm('Restablecer demo', '¿Volver los datos al estado inicial?', () => {
+      localStorage.removeItem(STORAGE_KEY);
+      state = loadState();
+      renderWorkspace();
+      updateSidebarBadges();
+      showToast('Datos restablecidos');
+    });
+
+    window.addEventListener('DOMContentLoaded', () => {
+      updateSidebarBadges();
+      setView('resumen');
+    });
+  </script>
+</body>
+</html>
